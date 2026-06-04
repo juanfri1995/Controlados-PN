@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="🗂 Archivo">
+<meta name="theme-color" content="#161616">
+<title>🗂 Archivo Personal</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0e0e0e;
+    --surface: #161616;
+    --surface2: #1f1f1f;
+    --border: #2a2a2a;
+    --accent: #c8a96e;
+    --accent2: #8b6f47;
+    --text: #e8e2d9;
+    --text2: #888;
+    --text3: #555;
+    --danger: #c0392b;
+    --success: #27ae60;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); }
+
+  body {
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 14px 18px;
+    padding-top: calc(14px + var(--safe-top));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 200;
+  }
+
+  .header-h { height: calc(54px + var(--safe-top)); }
+
+  .logo { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--accent); }
+
+  .counter {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    border-radius: 20px;
+    color: var(--text2);
+    font-size: 11px;
+  }
+
+  #app {
+    position: fixed;
+    top: 0; bottom: 0; left: 0; right: 0;
+    padding-top: calc(54px + var(--safe-top));
+    display: flex;
+  }
+
+  /* ── LISTA ── */
+  #listView {
+    width: 320px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+    overflow: hidden;
+    transition: transform 0.28s cubic-bezier(.4,0,.2,1);
+  }
+
+  .list-top {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .search-box { position: relative; }
+
+  .search-box input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 11px 12px 11px 36px;
+    border-radius: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    outline: none;
+    -webkit-appearance: none;
+  }
+
+  .search-box input::placeholder { color: var(--text3); }
+  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 16px; pointer-events: none; }
+
+  .btn-new {
+    background: var(--accent);
+    color: #0e0e0e;
+    border: none;
+    padding: 13px;
+    border-radius: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    width: 100%;
+    letter-spacing: 0.5px;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+
+  .btn-new:active { opacity: 0.8; }
+
+  .persons-list {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px;
+  }
+
+  .person-card {
+    padding: 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: background 0.1s;
+  }
+
+  .person-card:active { background: var(--surface2); }
+  .person-card.active { background: var(--surface2); border-color: var(--accent2); }
+
+  .card-thumb {
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text3); font-size: 22px;
+  }
+
+  .card-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .card-info { flex: 1; min-width: 0; }
+
+  .pname {
+    font-family: 'DM Serif Display', serif;
+    font-size: 16px;
+    color: var(--text);
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pmeta { color: var(--text2); font-size: 11px; display: flex; gap: 5px; flex-wrap: wrap; }
+
+  .pmeta span {
+    background: var(--bg);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .pmeta .tag-act { border-color: var(--accent2); color: var(--accent); }
+  .card-arrow { color: var(--text3); font-size: 20px; flex-shrink: 0; }
+
+  .empty-list {
+    text-align: center;
+    color: var(--text3);
+    padding: 48px 20px;
+    font-size: 13px;
+    line-height: 2;
+  }
+
+  /* ── DETALLE ── */
+  #detailView {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: transform 0.28s cubic-bezier(.4,0,.2,1);
+    background: var(--bg);
+  }
+
+  .panel-toolbar {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    min-height: 52px;
+    flex-shrink: 0;
+  }
+
+  .btn-back {
+    background: transparent;
+    border: none;
+    color: var(--accent);
+    font-size: 28px;
+    cursor: pointer;
+    padding: 2px 10px 2px 0;
+    display: none;
+    line-height: 1;
+    -webkit-appearance: none;
+  }
+
+  .ptitle {
+    font-family: 'DM Serif Display', serif;
+    font-size: 17px;
+    color: var(--accent);
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .toolbar-right { display: flex; gap: 8px; flex-shrink: 0; }
+
+  .btn {
+    padding: 9px 15px;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid;
+    -webkit-appearance: none;
+    white-space: nowrap;
+  }
+
+  .btn:active { opacity: 0.75; }
+  .btn-save { background: var(--accent); color: #0e0e0e; border-color: var(--accent); }
+  .btn-edit { background: transparent; color: var(--text2); border-color: var(--border); }
+  .btn-delete { background: transparent; color: var(--danger); border-color: #3d1a1a; }
+  .btn-cancel { background: transparent; color: var(--text2); border-color: var(--border); }
+
+  .form-area {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 20px 16px calc(32px + var(--safe-bottom));
+  }
+
+  /* ── FOTO ── */
+  .photo-section {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+  }
+
+  .photo-col { flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+
+  .photo-frame {
+    width: 96px; height: 116px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--surface2);
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text3); font-size: 34px;
+  }
+
+  .photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* Labels que abren el file input — iOS los respeta igual que un input visible */
+  .lbl-photo {
+    display: block;
+    width: 96px;
+    text-align: center;
+    padding: 8px 0;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text2);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .lbl-photo:active { border-color: var(--accent2); color: var(--accent); }
+
+  .lbl-remove {
+    display: block;
+    width: 96px;
+    text-align: center;
+    padding: 8px 0;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    border: 1px solid #3d1a1a;
+    background: transparent;
+    color: var(--danger);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .lbl-remove:active { background: #1a0808; }
+
+  .photo-info { flex: 1; min-width: 0; }
+
+  /* ── CAMPOS ── */
+  .form-section { margin-bottom: 24px; }
+
+  .section-title {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-grid.g1 { grid-template-columns: 1fr; }
+  .form-grid.g3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+
+  .field label {
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+
+  .field input, .field select, .field textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 11px 12px;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    outline: none;
+    -webkit-appearance: none;
+    width: 100%;
+  }
+
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent2); }
+  .field input::placeholder, .field textarea::placeholder { color: var(--text3); }
+  .field textarea { resize: none; min-height: 90px; line-height: 1.6; }
+  .field select { background-image: none; }
+  .field select option { background: #1f1f1f; color: var(--text); }
+
+  .vv {
+    background: var(--surface2);
+    color: var(--text);
+    padding: 11px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    min-height: 40px;
+    line-height: 1.6;
+    word-break: break-word;
+  }
+
+  .vv.empty { color: var(--text3); font-style: italic; }
+
+  .act-badge {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--accent2);
+    color: var(--accent);
+    font-size: 13px;
+  }
+
+  /* ── WELCOME ── */
+  .welcome {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 14px; padding: 32px;
+    color: var(--text3);
+  }
+
+  .welcome-icon { font-size: 56px; opacity: 0.25; }
+  .welcome h2 { font-family: 'DM Serif Display', serif; font-size: 24px; color: var(--text2); text-align: center; }
+  .welcome p { font-size: 13px; text-align: center; line-height: 1.9; max-width: 250px; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: calc(24px + var(--safe-bottom));
+    left: 50%; transform: translateX(-50%) translateY(16px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 12px 22px;
+    border-radius: 28px;
+    font-size: 13px;
+    color: var(--text);
+    opacity: 0;
+    transition: all 0.28s;
+    z-index: 900;
+    pointer-events: none;
+    white-space: nowrap;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.ok { border-color: var(--success); color: var(--success); }
+  .toast.err { border-color: var(--danger); color: #e74c3c; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.78);
+    z-index: 800;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .modal-overlay.show { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px 18px 0 0;
+    padding: 28px 20px calc(28px + var(--safe-bottom));
+    width: 100%;
+    max-width: 520px;
+  }
+
+  .modal h3 { font-family: 'DM Serif Display', serif; font-size: 21px; color: var(--text); margin-bottom: 8px; }
+  .modal p { color: var(--text2); font-size: 13px; line-height: 1.7; margin-bottom: 22px; }
+  .modal-btns { display: flex; gap: 10px; }
+  .modal-btns .btn { flex: 1; text-align: center; padding: 14px; font-size: 14px; }
+
+  /* ── LIGHTBOX ── */
+  .lightbox {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.94);
+    z-index: 900;
+    align-items: center; justify-content: center;
+  }
+
+  .lightbox.show { display: flex; }
+  .lightbox img { max-width: 96vw; max-height: 88vh; border-radius: 10px; object-fit: contain; }
+
+  .lb-close {
+    position: absolute; top: calc(18px + var(--safe-top)); right: 18px;
+    background: rgba(255,255,255,0.12);
+    border: none; color: #fff;
+    font-size: 20px; width: 44px; height: 44px;
+    border-radius: 50%; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 680px) {
+    #listView {
+      width: 100%;
+      position: absolute; inset: 0;
+      z-index: 10;
+    }
+
+    #listView.hidden { transform: translateX(-100%); pointer-events: none; }
+
+    #detailView {
+      position: absolute; inset: 0;
+      z-index: 20;
+      transform: translateX(100%);
+    }
+
+    #detailView.visible { transform: translateX(0); }
+
+    .btn-back { display: block; }
+    .form-grid.g3 { grid-template-columns: 1fr 1fr; }
+    .toolbar-right .btn { padding: 9px 11px; font-size: 11px; }
+  }
+
+  @media (min-width: 681px) {
+    #listView, #detailView { position: relative; transform: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🗂 Archivo Personal</div>
+  <div class="counter" id="counter">0 registros</div>
+</header>
+
+<div id="app">
+  <!-- LISTA -->
+  <div id="listView">
+    <div class="list-top">
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input type="text" id="searchInput" placeholder="Buscar nombre, documento...">
+      </div>
+      <button class="btn-new" onclick="newPerson()">+ Nuevo registro</button>
+    </div>
+    <div class="persons-list" id="personsList"></div>
+  </div>
+
+  <!-- DETALLE -->
+  <div id="detailView">
+    <div class="welcome">
+      <div class="welcome-icon">🗂</div>
+      <h2>Archivo Personal</h2>
+      <p>Selecciona un registro de la lista o pulsa <strong>+ Nuevo registro</strong>.</p>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MODAL BORRAR -->
+<div class="modal-overlay" id="modalDel">
+  <div class="modal">
+    <h3>Eliminar registro</h3>
+    <p>¿Seguro? Esta acción no se puede deshacer.</p>
+    <div class="modal-btns">
+      <button class="btn btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-delete" onclick="confirmDelete()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lb-close">✕</button>
+  <img id="lbImg" src="" alt="">
+</div>
+
+<!--
+  INPUTS DE FOTO
+  Se usan con <label for="..."> directamente en el DOM.
+  iOS Safari respeta labels visibles enlazados a inputs aunque estén fuera del flujo.
+  NO usar display:none — usar clip/position para ocultarlos sin romper el trigger.
+-->
+<input type="file" id="inputGaleria" accept="image/*"
+  style="position:fixed;top:-200px;left:-200px;width:1px;height:1px;opacity:0"
+  onchange="procesarFoto(event)">
+
+<input type="file" id="inputCamara" accept="image/*" capture="environment"
+  style="position:fixed;top:-200px;left:-200px;width:1px;height:1px;opacity:0"
+  onchange="procesarFoto(event)">
+
+<script>
+'use strict';
+
+const KEY = 'archivop_v5';
+const isMobile = () => window.innerWidth <= 680;
+
+const ACTIVIDADES = [
+  'Fraude / Estafa',
+  'Robo / Hurto',
+  'Tráfico de sustancias',
+  'Violencia',
+  'Extorsión / Amenazas',
+  'Falsificación de documentos',
+  'Delito informático',
+  'Blanqueo de capitales',
+  'Tráfico de personas',
+  'Otros',
+];
+
+// ── STORAGE ──────────────────────────────────────────────
+function cargar() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+  catch { return []; }
+}
+
+function guardar(data) {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
+  catch { toast('Almacenamiento lleno — borra alguna foto', 'err'); return false; }
+}
+
+// ── ESTADO ───────────────────────────────────────────────
+let registros = cargar();
+let idActual = null;
+let modoEdicion = false;
+let idPendienteBorrar = null;
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+// ── UTILIDADES ────────────────────────────────────────────
+function toast(msg, tipo = 'ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + tipo;
+  setTimeout(() => el.className = 'toast', 2800);
+}
+
+function actualizarContador() {
+  const n = registros.length;
+  document.getElementById('counter').textContent = n + ' registro' + (n !== 1 ? 's' : '');
+}
+
+// ── NAVEGACIÓN MÓVIL ──────────────────────────────────────
+function irDetalle() {
+  if (!isMobile()) return;
+  document.getElementById('listView').classList.add('hidden');
+  document.getElementById('detailView').classList.add('visible');
+}
+
+function irLista() {
+  if (!isMobile()) return;
+  document.getElementById('listView').classList.remove('hidden');
+  document.getElementById('detailView').classList.remove('visible');
+  idActual = null;
+  pintarLista(document.getElementById('searchInput').value);
+}
+
+// ── FOTO ─────────────────────────────────────────────────
+function procesarFoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = '';
+
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+
+  img.onload = () => {
+    const MAX = 900;
+    let w = img.naturalWidth, h = img.naturalHeight;
+    if (w > h && w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
+    else if (h > MAX) { w = Math.round(w * MAX / h); h = MAX; }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+
+    const reg = registros.find(r => r.id === idActual);
+    if (!reg) return;
+    reg.foto = canvas.toDataURL('image/jpeg', 0.82);
+    if (guardar(registros)) {
+      pintarLista(document.getElementById('searchInput').value);
+      pintarDetalle();
+      toast('✓ Foto guardada');
+    }
+  };
+
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Error al leer la foto', 'err'); };
+  img.src = url;
+}
+
+function quitarFoto() {
+  const reg = registros.find(r => r.id === idActual);
+  if (!reg) return;
+  reg.foto = '';
+  guardar(registros);
+  pintarLista(document.getElementById('searchInput').value);
+  pintarDetalle();
+  toast('Foto eliminada', 'err');
+}
+
+function verFoto(src) {
+  document.getElementById('lbImg').src = src;
+  document.getElementById('lightbox').classList.add('show');
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('show');
+}
+
+// ── LISTA ─────────────────────────────────────────────────
+function pintarLista(filtro = '') {
+  const contenedor = document.getElementById('personsList');
+  const f = filtro.toLowerCase();
+  const filtrados = registros.filter(r =>
+    (r.nombre+' '+r.apellidos+' '+r.doc_num+' '+r.nacionalidad+' '+r.actividad)
+      .toLowerCase().includes(f)
+  );
+
+  actualizarContador();
+
+  if (!filtrados.length) {
+    contenedor.innerHTML = `<div class="empty-list">${
+      registros.length ? 'Sin resultados para esa búsqueda.' :
+      'Sin registros aún.<br>Pulsa <strong>+ Nuevo registro</strong>'
+    }</div>`;
+    return;
+  }
+
+  contenedor.innerHTML = filtrados.map(r => `
+    <div class="person-card ${r.id === idActual ? 'active' : ''}" onclick="abrirRegistro('${r.id}')">
+      <div class="card-thumb">
+        ${r.foto ? `<img src="${r.foto}" alt="">` : '👤'}
+      </div>
+      <div class="card-info">
+        <div class="pname">${r.apellidos ? r.apellidos+', '+r.nombre : r.nombre || '<sin nombre>'}</div>
+        <div class="pmeta">
+          ${r.doc_tipo && r.doc_num ? `<span>${r.doc_tipo}: ${r.doc_num}</span>` : ''}
+          ${r.nacionalidad ? `<span>${r.nacionalidad}</span>` : ''}
+          ${r.actividad ? `<span class="tag-act">${r.actividad}</span>` : ''}
+        </div>
+      </div>
+      <span class="card-arrow">›</span>
+    </div>
+  `).join('');
+}
+
+// ── DETALLE ───────────────────────────────────────────────
+function abrirRegistro(id) {
+  idActual = id;
+  modoEdicion = false;
+  pintarLista(document.getElementById('searchInput').value);
+  pintarDetalle();
+  irDetalle();
+}
+
+function pintarDetalle() {
+  const panel = document.getElementById('detailView');
+  const r = registros.find(x => x.id === idActual);
+  if (!r) return;
+
+  const titulo = r.apellidos ? r.apellidos+', '+r.nombre : r.nombre || 'Sin nombre';
+
+  if (modoEdicion) {
+    panel.innerHTML = `
+      <div class="panel-toolbar">
+        <button class="btn-back" onclick="cancelarEdicion()">‹</button>
+        <div class="ptitle">Editando</div>
+        <div class="toolbar-right">
+          <button class="btn btn-cancel" onclick="cancelarEdicion()">Cancelar</button>
+          <button class="btn btn-save" onclick="guardarRegistro()">Guardar</button>
+        </div>
+      </div>
+      <div class="form-area">${construirFormulario(r, true)}</div>
+    `;
+  } else {
+    panel.innerHTML = `
+      <div class="panel-toolbar">
+        <button class="btn-back" onclick="irLista()">‹</button>
+        <div class="ptitle">${titulo}</div>
+        <div class="toolbar-right">
+          <button class="btn btn-delete" onclick="pedirBorrar('${r.id}')">Borrar</button>
+          <button class="btn btn-edit" onclick="entrarEdicion()">Editar</button>
+        </div>
+      </div>
+      <div class="form-area">${construirFormulario(r, false)}</div>
+    `;
+  }
+}
+
+// ── CAMPOS ────────────────────────────────────────────────
+function campo(r, lbl, key, tipo, opts, edicion) {
+  const val = r[key] || '';
+  opts = opts || {};
+
+  if (!edicion) {
+    if (key === 'actividad' && val)
+      return `<div class="field"><label>${lbl}</label><div><span class="act-badge">${val}</span></div></div>`;
+    return `<div class="field"><label>${lbl}</label><div class="vv ${val ? '' : 'empty'}">${val || '—'}</div></div>`;
+  }
+
+  if (tipo === 'textarea')
+    return `<div class="field"><label>${lbl}</label><textarea name="${key}" placeholder="${opts.ph||''}">${val}</textarea></div>`;
+
+  if (tipo === 'select') {
+    const ops = opts.options.map(o => `<option value="${o}"${val===o?' selected':''}>${o}</option>`).join('');
+    return `<div class="field"><label>${lbl}</label><select name="${key}"><option value="">— Sin especificar —</option>${ops}</select></div>`;
+  }
+
+  return `<div class="field"><label>${lbl}</label><input type="text" name="${key}" value="${val}" placeholder="${opts.ph||''}"></div>`;
+}
+
+function blocoFoto(r, edicion) {
+  const has = !!r.foto;
+
+  if (edicion) {
+    return `
+      <div class="photo-section">
+        <div class="photo-col">
+          <div class="photo-frame">${has ? `<img src="${r.foto}" alt="">` : '👤'}</div>
+          <label class="lbl-photo" for="inputCamara">📷 Cámara</label>
+          <label class="lbl-photo" for="inputGaleria">🖼 Galería</label>
+          ${has ? `<span class="lbl-remove" onclick="quitarFoto()">✕ Quitar</span>` : ''}
+        </div>
+        <div class="photo-info">
+          <div class="section-title">Identificación</div>
+          <div class="form-grid">
+            ${campo(r,'Nombre','nombre','input',{ph:'Nombre(s)'},true)}
+            ${campo(r,'Apellidos','apellidos','input',{ph:'Apellidos'},true)}
+            ${campo(r,'Alias','alias','input',{ph:'Apodo'},true)}
+            ${campo(r,'Nacimiento','fecha_nac','input',{ph:'DD/MM/AAAA'},true)}
+            ${campo(r,'Lugar nac.','lugar_nac','input',{ph:'Ciudad, País'},true)}
+            ${campo(r,'Nacionalidad','nacionalidad','input',{ph:'Ej: Española'},true)}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  return `
+    <div class="photo-section">
+      <div class="photo-col">
+        <div class="photo-frame" ${has ? `onclick="verFoto('${r.foto}')" style="cursor:zoom-in"` : ''}>
+          ${has ? `<img src="${r.foto}" alt="">` : '👤'}
+        </div>
+        ${has ? '<div style="font-size:10px;color:var(--text3);text-align:center">Toca para ampliar</div>' : ''}
+      </div>
+      <div class="photo-info">
+        <div class="section-title">Identificación</div>
+        <div class="form-grid">
+          ${campo(r,'Nombre','nombre','input',{},false)}
+          ${campo(r,'Apellidos','apellidos','input',{},false)}
+          ${campo(r,'Alias','alias','input',{},false)}
+          ${campo(r,'Nacimiento','fecha_nac','input',{},false)}
+          ${campo(r,'Lugar nac.','lugar_nac','input',{},false)}
+          ${campo(r,'Nacionalidad','nacionalidad','input',{},false)}
+        </div>
+      </div>
+    </div>`;
+}
+
+function construirFormulario(r, edicion) {
+  const c = (l,k,t,o) => campo(r,l,k,t,o,edicion);
+  return `
+    ${blocoFoto(r, edicion)}
+
+    <div class="form-section">
+      <div class="section-title">Tipo de actividad</div>
+      <div class="form-grid g1">
+        ${c('Actividad','actividad','select',{options: ACTIVIDADES})}
+      </div>
+      <div style="margin-top:12px">
+        ${c('Descripción / detalles','desc_actividad','textarea',{ph:'Descripción, fechas, contexto...'})}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="section-title">Documentación</div>
+      <div class="form-grid g3">
+        ${c('Tipo','doc_tipo','select',{options:['DNI','NIE','Pasaporte','Otro']})}
+        ${c('Número','doc_num','input',{ph:'Número'})}
+        ${c('País emisor','doc_pais','input',{ph:'País'})}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="section-title">Domicilios</div>
+      <div class="form-grid g1">
+        ${c('Domicilio principal','domicilio1','input',{ph:'Calle, nº, piso — Ciudad, CP'})}
+        ${c('Domicilio secundario','domicilio2','input',{ph:'Otra dirección conocida'})}
+        ${c('Otros domicilios','domicilio3','input',{ph:'Dirección adicional'})}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="section-title">Contacto</div>
+      <div class="form-grid">
+        ${c('Teléfono','telefono','input',{ph:'+34 600 000 000'})}
+        ${c('Email','email','input',{ph:'email@dominio.com'})}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="section-title">Notas</div>
+      <div class="form-grid g1">
+        ${c('Notas personales','notas','textarea',{ph:'Observaciones, contexto adicional...'})}
+      </div>
+    </div>
+  `;
+}
+
+// ── CRUD ──────────────────────────────────────────────────
+function newPerson() {
+  const r = {
+    id: uid(), foto: '', nombre: '', apellidos: '', alias: '',
+    fecha_nac: '', lugar_nac: '', nacionalidad: '',
+    actividad: '', desc_actividad: '',
+    doc_tipo: '', doc_num: '', doc_pais: '',
+    domicilio1: '', domicilio2: '', domicilio3: '',
+    telefono: '', email: '', notas: ''
+  };
+  registros.unshift(r);
+  guardar(registros);
+  idActual = r.id;
+  modoEdicion = true;
+  pintarLista(document.getElementById('searchInput').value);
+  pintarDetalle();
+  irDetalle();
+}
+
+function entrarEdicion() { modoEdicion = true; pintarDetalle(); }
+
+function cancelarEdicion() {
+  const r = registros.find(x => x.id === idActual);
+  if (r && !r.nombre && !r.apellidos && !r.doc_num) {
+    registros = registros.filter(x => x.id !== idActual);
+    guardar(registros);
+    idActual = null;
+    pintarLista();
+    irLista();
+    return;
+  }
+  modoEdicion = false;
+  pintarDetalle();
+}
+
+function guardarRegistro() {
+  const r = registros.find(x => x.id === idActual);
+  if (!r) return;
+  document.getElementById('detailView').querySelectorAll('[name]').forEach(el => {
+    r[el.name] = el.value.trim();
+  });
+  if (guardar(registros)) {
+    modoEdicion = false;
+    toast('✓ Registro guardado');
+    pintarLista(document.getElementById('searchInput').value);
+    pintarDetalle();
+  }
+}
+
+function pedirBorrar(id) {
+  idPendienteBorrar = id;
+  document.getElementById('modalDel').classList.add('show');
+}
+
+function closeModal() {
+  idPendienteBorrar = null;
+  document.getElementById('modalDel').classList.remove('show');
+}
+
+function confirmDelete() {
+  registros = registros.filter(x => x.id !== idPendienteBorrar);
+  guardar(registros);
+  idActual = null;
+  closeModal();
+  toast('Registro eliminado', 'err');
+  pintarLista(document.getElementById('searchInput').value);
+  irLista();
+  if (!isMobile()) {
+    document.getElementById('detailView').innerHTML = `
+      <div class="welcome">
+        <div class="welcome-icon">🗂</div>
+        <h2>Archivo Personal</h2>
+        <p>Selecciona un registro o crea uno nuevo.</p>
+      </div>`;
+  }
+}
+
+// ── SWIPE BACK (iOS) ──────────────────────────────────────
+let txStart = 0;
+const dv = document.getElementById('detailView');
+dv.addEventListener('touchstart', e => { txStart = e.touches[0].clientX; }, { passive: true });
+dv.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - txStart;
+  if (dx > 72 && txStart < 36) {
+    modoEdicion ? cancelarEdicion() : irLista();
+  }
+}, { passive: true });
+
+// ── BÚSQUEDA ──────────────────────────────────────────────
+document.getElementById('searchInput').addEventListener('input', e => pintarLista(e.target.value));
+
+// ── INIT ──────────────────────────────────────────────────
+pintarLista();
+actualizarContador();
+</script>
+</body>
+</html>
